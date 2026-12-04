@@ -1,7 +1,8 @@
 use base::config::keys;
 use hbb_common::config;
 
-pub const APP_NAME: &str = "Route Remote";
+// Also names the install folder and Windows service: letters, digits, '-' and '_' only.
+pub const APP_NAME: &str = "RouteRemote";
 const SERVER_HOST: &str = "rustdesk.routesecurity.com.br";
 const SERVER_KEY: &str = "EnpyC9rhNBgLaA4rNItnQtGcGzK0v8KG02zoyTQHTlQ=";
 
