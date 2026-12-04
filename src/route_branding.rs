@@ -3,11 +3,13 @@ use hbb_common::config;
 
 // Also names the install folder and Windows service: letters, digits, '-' and '_' only.
 pub const APP_NAME: &str = "RouteRemote";
-const SERVER_HOST: &str = "rustdesk.routesecurity.com.br";
+// DNS-only record to the Route public IP (NAT TCP 21115-21117, UDP 21116).
+// The OSS server only accepts ID registration over UDP, so WebSocket stays off.
+const SERVER_HOST: &str = "rd.routesecurity.com.br";
 const SERVER_KEY: &str = "EnpyC9rhNBgLaA4rNItnQtGcGzK0v8KG02zoyTQHTlQ=";
 
 // Server settings are overridden (not defaults) so a support client always
-// reaches the Route Security server through the Cloudflare tunnel (WSS only).
+// reaches the Route Security server.
 pub fn apply() {
     *config::APP_NAME.write().unwrap() = APP_NAME.to_owned();
     {
@@ -18,7 +20,7 @@ pub fn apply() {
         );
         overwrite.insert(keys::OPTION_RELAY_SERVER.to_owned(), SERVER_HOST.to_owned());
         overwrite.insert(keys::OPTION_KEY.to_owned(), SERVER_KEY.to_owned());
-        overwrite.insert(keys::OPTION_ALLOW_WEBSOCKET.to_owned(), "Y".to_owned());
+        overwrite.insert(keys::OPTION_ALLOW_WEBSOCKET.to_owned(), "N".to_owned());
     }
     config::DEFAULT_LOCAL_SETTINGS
         .write()

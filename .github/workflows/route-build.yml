@@ -140,7 +140,7 @@ jobs:
           mkdir -p ./out
           mv ./target/release/rustdesk-portable-packer.exe ./out/${{ env.OUT_NAME }}-${{ env.VERSION }}-x86_64.exe
           # Nome fixo usado pelo portal de download no servidor
-          cp./out/${{ env.OUT_NAME }}-${{ env.VERSION }}-x86_64.exe ./out/${{ env.OUT_NAME }}-windows-x64.exe
+          cp ./out/${{ env.OUT_NAME }}-${{ env.VERSION }}-x86_64.exe ./out/${{ env.OUT_NAME }}-windows-x64.exe
 
       - name: Upload Route Remote
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
