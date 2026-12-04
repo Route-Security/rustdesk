@@ -1,0 +1,26 @@
+use base::config::keys;
+use hbb_common::config;
+
+pub const APP_NAME: &str = "Route Remote";
+const SERVER_HOST: &str = "rustdesk.routesecurity.com.br";
+const SERVER_KEY: &str = "EnpyC9rhNBgLaA4rNItnQtGcGzK0v8KG02zoyTQHTlQ=";
+
+// Server settings are overridden (not defaults) so a support client always
+// reaches the Route Security server through the Cloudflare tunnel (WSS only).
+pub fn apply() {
+    *config::APP_NAME.write().unwrap() = APP_NAME.to_owned();
+    {
+        let mut overwrite = config::OVERWRITE_SETTINGS.write().unwrap();
+        overwrite.insert(
+            keys::OPTION_CUSTOM_RENDEZVOUS_SERVER.to_owned(),
+            SERVER_HOST.to_owned(),
+        );
+        overwrite.insert(keys::OPTION_RELAY_SERVER.to_owned(), SERVER_HOST.to_owned());
+        overwrite.insert(keys::OPTION_KEY.to_owned(), SERVER_KEY.to_owned());
+        overwrite.insert(keys::OPTION_ALLOW_WEBSOCKET.to_owned(), "Y".to_owned());
+    }
+    config::DEFAULT_LOCAL_SETTINGS
+        .write()
+        .unwrap()
+        .insert(keys::OPTION_THEME.to_owned(), "dark".to_owned());
+}
