@@ -137,6 +137,8 @@ jobs:
           popd
           mkdir -p ./out
           mv ./target/release/rustdesk-portable-packer.exe ./out/${{ env.OUT_NAME }}-${{ env.VERSION }}-x86_64.exe
+          # Nome fixo usado pela pagina de download (releases/latest/download/...)
+          cp ./out/${{ env.OUT_NAME }}-${{ env.VERSION }}-x86_64.exe ./out/${{ env.OUT_NAME }}-windows-x64.exe
 
       - name: Upload Route Remote
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -149,6 +151,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/route-v')
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
         with:
-          prerelease: true
+          prerelease: false
           tag_name: ${{ github.ref_name }}
           files: ./out/*.exe
