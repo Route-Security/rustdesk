@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=RustDesk
+Name=Route Remote
 GenericName=Remote Desktop
-Comment=Remote Desktop
+Comment=Suporte remoto Route Security
 Exec=rustdesk %u
 Icon=rustdesk
 Terminal=false
