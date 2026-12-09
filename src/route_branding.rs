@@ -25,6 +25,10 @@ pub fn apply() {
         overwrite.insert(keys::OPTION_KEY.to_owned(), SERVER_KEY.to_owned());
         overwrite.insert(keys::OPTION_API_SERVER.to_owned(), API_SERVER.to_owned());
         overwrite.insert(keys::OPTION_ALLOW_WEBSOCKET.to_owned(), "N".to_owned());
+        // The stock updater downloads the official RustDesk build, which would
+        // replace Route Remote and drop the Route server. New versions are
+        // distributed only through the Route download portal.
+        overwrite.insert(keys::OPTION_ALLOW_AUTO_UPDATE.to_owned(), "N".to_owned());
     }
     config::DEFAULT_LOCAL_SETTINGS
         .write()
