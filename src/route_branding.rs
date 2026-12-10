@@ -35,3 +35,31 @@ pub fn apply() {
         .unwrap()
         .insert(keys::OPTION_THEME.to_owned(), "dark".to_owned());
 }
+
+// Machine-list import (Route panel CSV or another technician's export): adds the
+// peer to the recent list. An existing peer only gets the alias; its saved
+// password and settings are kept, and its info is filled only when empty.
+pub fn import_peer(id: &str, alias: &str, username: &str, hostname: &str, platform: &str) -> bool {
+    let id = id.trim();
+    if id.is_empty()
+        || id.len() > 64
+        || !id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return false;
+    }
+    let mut peer = config::PeerConfig::load(id);
+    let alias = alias.trim();
+    if !alias.is_empty() {
+        peer.options.insert("alias".to_owned(), alias.to_owned());
+    }
+    let info = &mut peer.info;
+    if info.username.is_empty() && info.hostname.is_empty() && info.platform.is_empty() {
+        info.username = username.trim().to_owned();
+        info.hostname = hostname.trim().to_owned();
+        info.platform = platform.trim().to_owned();
+    }
+    peer.store(id);
+    true
+}

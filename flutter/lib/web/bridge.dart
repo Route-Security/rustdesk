@@ -1135,6 +1135,16 @@ class RustdeskImpl {
     throw UnimplementedError("mainLoadRecentPeersForAb");
   }
 
+  Future<bool> mainImportPeer(
+      {required String id,
+      required String alias,
+      required String username,
+      required String hostname,
+      required String platform,
+      dynamic hint}) {
+    throw UnimplementedError("mainImportPeer");
+  }
+
   Future<void> mainLoadFavPeers({dynamic hint}) {
     return Future(() => js.context.callMethod('getByName', ['load_fav_peers']));
   }

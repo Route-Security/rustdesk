@@ -1453,6 +1453,16 @@ pub fn main_set_peer_alias(id: String, alias: String) {
     set_peer_option(id, "alias".to_owned(), alias)
 }
 
+pub fn main_import_peer(
+    id: String,
+    alias: String,
+    username: String,
+    hostname: String,
+    platform: String,
+) -> bool {
+    crate::route_branding::import_peer(&id, &alias, &username, &hostname, &platform)
+}
+
 pub fn main_get_new_stored_peers() -> String {
     let peers: Vec<String> = config::NEW_STORED_PEER_CONFIG
         .lock()
