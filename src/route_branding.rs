@@ -36,6 +36,10 @@ pub fn apply() {
         .write()
         .unwrap()
         .insert(keys::OPTION_THEME.to_owned(), "dark".to_owned());
+    config::BUILTIN_SETTINGS
+        .write()
+        .unwrap()
+        .insert(keys::OPTION_HIDE_POWERED_BY_ME.to_owned(), "Y".to_owned());
 }
 
 // Machine-list import (Route panel CSV or another technician's export): adds the

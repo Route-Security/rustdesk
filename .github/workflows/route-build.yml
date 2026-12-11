@@ -5,6 +5,11 @@ name: Route Remote - Build
 # copiados para o servidor (rustdesk/publicar-cliente.ps1), que controla os downloads.
 on:
   workflow_dispatch:
+    inputs:
+      somente_windows:
+        description: "Gerar so o instalador do Windows"
+        type: boolean
+        default: false
   push:
     branches:
       - "route/**"
@@ -18,7 +23,7 @@ env:
   FLUTTER_VERSION: "3.24.5"
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
-  VERSION: "1.5.4"
+  VERSION: "1.5.5"
   OUT_NAME: "route-remote"
 
 concurrency:
@@ -174,6 +179,7 @@ jobs:
 
   build-linux-x64:
     needs: [generate-bridge]
+    if: ${{ !inputs.somente_windows }}
     runs-on: ubuntu-22.04
     steps:
       - name: Export GitHub Actions cache environment variables
