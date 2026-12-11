@@ -25,11 +25,13 @@ pub fn apply() {
         overwrite.insert(keys::OPTION_KEY.to_owned(), SERVER_KEY.to_owned());
         overwrite.insert(keys::OPTION_API_SERVER.to_owned(), API_SERVER.to_owned());
         overwrite.insert(keys::OPTION_ALLOW_WEBSOCKET.to_owned(), "N".to_owned());
-        // The stock updater downloads the official RustDesk build, which would
-        // replace Route Remote and drop the Route server. New versions are
-        // distributed only through the Route download portal.
-        overwrite.insert(keys::OPTION_ALLOW_AUTO_UPDATE.to_owned(), "N".to_owned());
     }
+    // Updates come only from the Route portal, signed with the Route key
+    // (update_metadata.rs), so auto-update is on by default.
+    config::DEFAULT_SETTINGS
+        .write()
+        .unwrap()
+        .insert(keys::OPTION_ALLOW_AUTO_UPDATE.to_owned(), "Y".to_owned());
     config::DEFAULT_LOCAL_SETTINGS
         .write()
         .unwrap()
@@ -62,4 +64,41 @@ pub fn import_peer(id: &str, alias: &str, username: &str, hostname: &str, platfo
     }
     peer.store(id);
     true
+}
+
+// Auto-update through the Route portal. The portal answers the version check
+// with https://UPDATE_HOST/UPDATE_DIR/<release id>; the signed rustdesk-update.json, its .sig
+// and the installer live under that folder. Every request carries the device
+// id + uuid, which the portal checks against the hbbs database before serving.
+pub const UPDATE_HOST: &str = "rustdesk.routesecurity.com.br";
+pub const UPDATE_DIR: &str = "atualizacao";
+const UPDATE_CHECK_URL: &str = "https://rustdesk.routesecurity.com.br/api/atualizacao";
+
+pub fn update_release_url_prefix(release_id: &str) -> String {
+    format!("https://{UPDATE_HOST}/{UPDATE_DIR}/{release_id}/")
+}
+
+pub fn version_check_request() -> (serde_json::Value, String) {
+    let request = serde_json::json!({
+        "id": config::Config::get_id(),
+        "uuid": crate::encode64(hbb_common::get_uuid()),
+        "version": crate::VERSION,
+        "os": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+    });
+    (request, UPDATE_CHECK_URL.to_owned())
+}
+
+pub fn update_auth_headers() -> reqwest::header::HeaderMap {
+    use reqwest::header::{HeaderMap, HeaderValue};
+    let mut headers = HeaderMap::new();
+    for (name, value) in [
+        ("x-route-id", config::Config::get_id()),
+        ("x-route-uuid", crate::encode64(hbb_common::get_uuid())),
+    ] {
+        if let Ok(value) = HeaderValue::from_str(&value) {
+            headers.insert(name, value);
+        }
+    }
+    headers
 }

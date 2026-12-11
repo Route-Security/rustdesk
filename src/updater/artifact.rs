@@ -106,8 +106,7 @@ pub(super) fn verified_update_artifact_from_release_page_url(
 ) -> ResultType<VerifiedUpdateArtifact> {
     let release_id = release_id_from_update_url(update_url)?;
     let display_version = display_version_from_release_id(&release_id)?;
-    let expected_artifact_url_prefix =
-        format!("https://github.com/rustdesk/rustdesk/releases/download/{release_id}/");
+    let expected_artifact_url_prefix = crate::route_branding::update_release_url_prefix(&release_id);
     let metadata_url = format!("{expected_artifact_url_prefix}rustdesk-update.json");
     let signature_url = format!("{metadata_url}.sig");
     let metadata_bytes = fetch_update_sidecar_bytes(&metadata_url)?;
@@ -125,6 +124,7 @@ fn fetch_update_sidecar_bytes(url: &str) -> ResultType<Vec<u8>> {
     let client = create_http_client_with_url_strict(url)?;
     let mut response = client
         .get(url)
+        .headers(crate::route_branding::update_auth_headers())
         .timeout(UPDATE_SIDECAR_HTTP_REQUEST_TIMEOUT)
         .send()?;
     if !response.status().is_success() {
@@ -157,9 +157,9 @@ fn read_limited_response_bytes<R: Read>(
 pub fn get_update_download_file_from_url(url: &str) -> Option<PathBuf> {
     let parsed = url::Url::parse(url).ok()?;
     // Check the raw prefix before Url normalizes default ports.
-    if !url.starts_with("https://github.com/")
+    if !url.starts_with(&format!("https://{}/", crate::route_branding::UPDATE_HOST))
         || parsed.scheme() != "https"
-        || parsed.host_str() != Some("github.com")
+        || parsed.host_str() != Some(crate::route_branding::UPDATE_HOST)
         || !parsed.username().is_empty()
         || parsed.password().is_some()
         || parsed.port().is_some()
@@ -170,17 +170,11 @@ pub fn get_update_download_file_from_url(url: &str) -> Option<PathBuf> {
     }
 
     let mut segments = parsed.path_segments()?;
-    let owner = segments.next()?;
-    let repo = segments.next()?;
-    let releases = segments.next()?;
-    let download = segments.next()?;
+    let dir = segments.next()?;
     let tag = segments.next()?;
     let filename = segments.next()?;
 
-    if owner != "rustdesk"
-        || repo != "rustdesk"
-        || releases != "releases"
-        || download != "download"
+    if dir != crate::route_branding::UPDATE_DIR
         || tag.is_empty()
         || segments.next().is_some()
         || !is_plain_update_filename(filename)
@@ -212,31 +206,32 @@ mod tests {
     use super::*;
 
     #[test]
-    fn update_download_file_accepts_expected_github_asset_urls() {
+    fn update_download_file_accepts_expected_route_asset_urls() {
         let file = get_update_download_file_from_url(
-            "https://github.com/rustdesk/rustdesk/releases/download/1.4.0/rustdesk-1.4.0-x86_64.dmg",
+            "https://rustdesk.routesecurity.com.br/atualizacao/v1.5.4/route-remote-1.5.4-x86_64.exe",
         )
-        .expect("valid GitHub release asset URL");
+        .expect("valid Route portal asset URL");
 
         assert_eq!(
             file.file_name().and_then(|name| name.to_str()),
-            Some("rustdesk-1.4.0-x86_64.dmg")
+            Some("route-remote-1.5.4-x86_64.exe")
         );
     }
 
     #[test]
     fn update_download_file_rejects_untrusted_or_malformed_urls() {
         for url in [
-            "http://github.com/rustdesk/rustdesk/releases/download/1/rustdesk.exe",
-            "https://example.com/rustdesk.exe",
-            "https://github.com/other/project/releases/download/1/rustdesk.exe",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/nested/rustdesk.exe",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/C:rustdesk.exe",
-            "https://user@github.com/rustdesk/rustdesk/releases/download/1/rustdesk.exe",
-            "https://github.com:443/rustdesk/rustdesk/releases/download/1/rustdesk.exe",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/rustdesk.exe?download=1",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/rustdesk.exe#download",
+            "https://github.com/rustdesk/rustdesk/releases/download/1/rustdesk.exe",
+            "http://rustdesk.routesecurity.com.br/atualizacao/1/rustdesk.exe",
+            "https://example.com/atualizacao/1/rustdesk.exe",
+            "https://rustdesk.routesecurity.com.br/outra/1/rustdesk.exe",
+            "https://rustdesk.routesecurity.com.br/atualizacao/1/",
+            "https://rustdesk.routesecurity.com.br/atualizacao/1/nested/rustdesk.exe",
+            "https://rustdesk.routesecurity.com.br/atualizacao/1/C:rustdesk.exe",
+            "https://user@rustdesk.routesecurity.com.br/atualizacao/1/rustdesk.exe",
+            "https://rustdesk.routesecurity.com.br:443/atualizacao/1/rustdesk.exe",
+            "https://rustdesk.routesecurity.com.br/atualizacao/1/rustdesk.exe?download=1",
+            "https://rustdesk.routesecurity.com.br/atualizacao/1/rustdesk.exe#download",
             "not a url",
         ] {
             assert!(get_update_download_file_from_url(url).is_none(), "{url}");

@@ -33,7 +33,10 @@ pub(super) fn ensure_verified_update_artifact(
         }
     }
     let client = create_http_client_with_url_strict(download_url)?;
-    let response = client.get(download_url).send()?;
+    let response = client
+        .get(download_url)
+        .headers(crate::route_branding::update_auth_headers())
+        .send()?;
     if !response.status().is_success() {
         bail!(
             "Failed to download the new version file: {}",

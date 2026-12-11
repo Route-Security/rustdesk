@@ -1069,9 +1069,9 @@ pub fn check_software_update() {
 
 pub(crate) fn release_id_from_update_url(update_url: &str) -> ResultType<String> {
     let url = url::Url::parse(update_url)?;
-    if url.scheme() != "https" || url.host_str() != Some("github.com") {
+    if url.scheme() != "https" || url.host_str() != Some(crate::route_branding::UPDATE_HOST) {
         bail!(
-            "Update URL is not a GitHub HTTPS release URL: {}",
+            "Update URL is not a Route portal HTTPS release URL: {}",
             update_url
         );
     }
@@ -1097,10 +1097,10 @@ pub(crate) fn release_id_from_update_url(update_url: &str) -> ResultType<String>
     };
     let segments = segments.collect::<Vec<_>>();
     let release_id = match segments.as_slice() {
-        ["rustdesk", "rustdesk", "releases", "tag", release_id] => *release_id,
-        ["rustdesk", "rustdesk", "releases", "tag", release_id, ""] => *release_id,
+        [crate::route_branding::UPDATE_DIR, release_id] => *release_id,
+        [crate::route_branding::UPDATE_DIR, release_id, ""] => *release_id,
         _ => bail!(
-            "Update URL is not a RustDesk release tag URL: {}",
+            "Update URL is not a Route portal release URL: {}",
             update_url
         ),
     };
@@ -1174,11 +1174,10 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 }
 
 // No need to check `danger_accept_invalid_cert` for now.
-// Because the url is always `https://api.rustdesk.com/version/latest`.
+// Because the url is always the Route portal (route_branding::version_check_request).
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
-    let (request, url) =
-        hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
+    let (request, url) = crate::route_branding::version_check_request();
     let proxy_conf = Config::get_socks();
     let tls_url = get_url_for_tls(&url, &proxy_conf);
     let tls_type = get_cached_tls_type(tls_url);
@@ -3121,35 +3120,34 @@ mod tests {
     }
 
     #[test]
-    fn parses_stable_rustdesk_release_url() {
-        let update_url = "https://github.com/rustdesk/rustdesk/releases/tag/v1.4.6";
+    fn parses_stable_route_release_url() {
+        let update_url = "https://rustdesk.routesecurity.com.br/atualizacao/v1.5.4";
 
-        assert_eq!(release_id_from_update_url(update_url).unwrap(), "v1.4.6");
-        assert_eq!(display_version_from_release_id("v1.4.6").unwrap(), "1.4.6");
+        assert_eq!(release_id_from_update_url(update_url).unwrap(), "v1.5.4");
+        assert_eq!(display_version_from_release_id("v1.5.4").unwrap(), "1.5.4");
         assert_eq!(
             release_id_from_update_url(&format!("{update_url}/")).unwrap(),
-            "v1.4.6"
+            "v1.5.4"
         );
     }
 
     #[test]
     fn rejects_untrusted_release_urls_and_unstable_versions() {
         for update_url in [
-            "http://github.com/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://github.com:8443/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://github.com:443/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://user@github.com/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://example.com/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://github.com/other/rustdesk/releases/tag/v1.4.6",
-            "https://github.com/rustdesk/other/releases/tag/v1.4.6",
-            "https://github.com/rustdesk/rustdesk/releases/download/v1.4.6/rustdesk.exe",
-            "https://github.com/rustdesk/rustdesk/releases/tag/v1.4.6?x=1",
-            "https://github.com/rustdesk/rustdesk/releases/tag/v1.4.6#asset",
-            "https://github.com/rustdesk/rustdesk/releases/tag/v1.4.6/extra",
-            "https://github.com/rustdesk/rustdesk/releases/tag/v1%2F4%2F6",
-            "https://github.com/rustdesk/rustdesk/releases/tag/%2e%2e",
+            "https://github.com/rustdesk/rustdesk/releases/tag/v1.5.4",
+            "http://rustdesk.routesecurity.com.br/atualizacao/v1.5.4",
+            "https://rustdesk.routesecurity.com.br:8443/atualizacao/v1.5.4",
+            "https://rustdesk.routesecurity.com.br:443/atualizacao/v1.5.4",
+            "https://user@rustdesk.routesecurity.com.br/atualizacao/v1.5.4",
+            "https://example.com/atualizacao/v1.5.4",
+            "https://rustdesk.routesecurity.com.br/outra/v1.5.4",
+            "https://rustdesk.routesecurity.com.br/atualizacao/v1.5.4/route-remote.exe",
+            "https://rustdesk.routesecurity.com.br/atualizacao/v1.5.4?x=1",
+            "https://rustdesk.routesecurity.com.br/atualizacao/v1.5.4#asset",
+            "https://rustdesk.routesecurity.com.br/atualizacao/v1%2F5%2F4",
+            "https://rustdesk.routesecurity.com.br/atualizacao/%2e%2e",
         ] {
-            assert!(release_id_from_update_url(update_url).is_err());
+            assert!(release_id_from_update_url(update_url).is_err(), "{update_url}");
         }
         for release_id in ["v1.4.6-rc1", "nightly", "v9223372036854775807.1.1"] {
             assert!(display_version_from_release_id(release_id).is_err());
